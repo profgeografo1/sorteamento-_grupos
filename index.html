@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorteador Modular de Grupos e Assuntos</title>
+    <!-- Tailwind CSS via CDN para estilização utilitária leve -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Fonte nativa do sistema para carregamento instantâneo e zero requisições externas */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #020617; /* slate-950 */
+            color: #f8fafc; /* slate-50 */
+            overflow-x: hidden;
+        }
+
+        /* Barra de rolagem discreta adaptada ao tema escuro */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Realce visual para edição direta nos cartões */
+        [contenteditable="true"]:focus {
+            outline: 2px solid #3b82f6;
+            background-color: #020617;
+            border-radius: 4px;
+            padding: 1px 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+    <!-- Cabeçalho Simples e de Alto Contraste -->
+    <header class="bg-slate-900 border-b border-slate-800 py-3 px-4 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <svg class="w-6 h-6 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                </svg>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">Sorteador de Grupos &amp; Assuntos</h1>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">Etapas independentes • Edição direta • Salvo localmente</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" id="btnAddStage" class="py-1.5 px-3 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer">
+                    + Nova Etapa
+                </button>
+                <button type="button" id="btnResetAll" class="py-1.5 px-3 bg-slate-800 hover:bg-red-950 hover:text-red-300 hover:border-red-800 text-slate-300 border border-slate-700 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer" title="Restaurar dados de exemplo">
+                    Resetar Tudo
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Barra de Navegação entre Etapas Independentes -->
+    <nav class="bg-slate-900/60 border-b border-slate-800 px-4 py-2.5">
+        <div class="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto pb-1" id="stagesTabBar">
+            <!-- Abas das etapas geradas dinamicamente via JS -->
+        </div>
+    </nav>
+
+    <!-- Conteúdo Principal da Etapa Ativa -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Coluna Esquerda: Pools Editáveis e Regras da Etapa (5 colunas) -->
+        <section class="lg:col-span-5 flex flex-col gap-4 bg-slate-900 p-4 sm:p-5 rounded-xl border border-slate-800">
+            
+            <!-- Cabeçalho da Etapa Atual (Nome editável + Excluir etapa) -->
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                <div class="flex-1">
+                    <label for="stageTitleInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nome da Etapa Atual</label>
+                    <input type="text" id="stageTitleInput" class="w-full px-3 py-1.5 bg-slate-950 text-white font-bold text-sm border border-slate-700 rounded-lg focus:outline-none focus:border-blue-500" placeholder="Ex: Etapa 1 - Seminários">
+                </div>
+                <button type="button" id="btnDeleteStage" class="mt-5 p-2 bg-slate-950 hover:bg-red-950 text-slate-400 hover:text-red-400 border border-slate-800 hover:border-red-800 rounded-lg transition-colors cursor-pointer" title="Excluir esta etapa">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Pool de Alunos -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="studentsPoolInput" class="text-sm font-bold text-slate-200">
+                        1. Pool de Alunos (<span id="studentsCount" class="text-blue-400">0</span>)
+                    </label>
+                    <button type="button" id="btnCopyFromStage" class="text-xs font-semibold text-blue-400 hover:text-blue-300 hover:underline cursor-pointer hidden">
+                        Importar de outra etapa
+                    </button>
+                </div>
+                <textarea id="studentsPoolInput" rows="5" placeholder="Digite um aluno por linha ou separe por vírgula..." class="w-full p-2.5 bg-slate-950 text-slate-100 placeholder-slate-600 border border-slate-700 rounded-lg text-sm leading-relaxed focus:outline-none focus:border-blue-500"></textarea>
+            </div>
+
+            <!-- Pool de Assuntos / Temas -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="topicsPoolInput" class="text-sm font-bold text-slate-200">
+                        2. Pool de Assuntos / Temas (<span id="topicsCount" class="text-emerald-400">0</span>)
+                    </label>
+                    <label class="flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer select-none">
+                        <input type="checkbox" id="allowRepeatTopics" class="rounded bg-slate-950 border-slate-700 accent-blue-600">
+                        Permitir repetir tema
+                    </label>
+                </div>
+                <textarea id="topicsPoolInput" rows="4" placeholder="Opcional: digite os temas (um por linha ou separados por vírgula)..." class="w-full p-2.5 bg-slate-950 text-slate-100 placeholder-slate-600 border border-slate-700 rounded-lg text-sm leading-relaxed focus:outline-none focus:border-blue-500"></textarea>
+            </div>
+
+            <hr class="border-slate-800">
+
+            <!-- Configuração de Quantidade de Alunos por Grupo -->
+            <div>
+                <label class="block text-sm font-bold text-slate-200 mb-2">3. Tamanho dos Grupos</label>
+                
+                <!-- Seletor de Modo: Fixo vs Personalizado por Grupo -->
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-lg border border-slate-800 mb-3">
+                    <button type="button" id="modeFixedBtn" class="py-1.5 px-2.5 text-xs font-bold rounded-md bg-blue-600 text-white transition-colors cursor-pointer">
+                        Padrão (Alunos/Grupo)
+                    </button>
+                    <button type="button" id="modeCustomBtn" class="py-1.5 px-2.5 text-xs font-bold rounded-md text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors cursor-pointer">
+                        Vagas por Grupo
+                    </button>
+                </div>
+
+                <!-- Painel Modo Padrão -->
+                <div id="panelModeFixed" class="flex flex-col gap-2.5">
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1">
+                            <label for="groupSizeInput" class="block text-xs text-slate-400 mb-1">Alunos por grupo:</label>
+                            <input type="number" id="groupSizeInput" min="1" max="100" value="4" class="w-full px-3 py-2 bg-slate-950 text-white font-bold text-sm border border-slate-700 rounded-lg focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div class="flex-1">
+                            <label for="remainderRuleInput" class="block text-xs text-slate-400 mb-1">Se sobrar aluno:</label>
+                            <select id="remainderRuleInput" class="w-full px-2.5 py-2 bg-slate-950 text-slate-200 text-xs font-semibold border border-slate-700 rounded-lg focus:outline-none focus:border-blue-500">
+                                <option value="distribute">Distribuir nos grupos</option>
+                                <option value="separate">Criar grupo menor</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Painel Modo Personalizado (Ex: Grupo 1 = 3, Grupo 2 = 5, Grupo 3 = 4) -->
+                <div id="panelModeCustom" class="hidden flex-col gap-2">
+                    <label for="customSizesInput" class="block text-xs text-slate-400">
+                        Quantidade de alunos em cada grupo (separados por vírgula):
+                    </label>
+                    <input type="text" id="customSizesInput" placeholder="Ex: 3, 4, 4, 5" value="4, 4, 3" class="w-full px-3 py-2 bg-slate-950 text-white font-bold text-sm border border-slate-700 rounded-lg focus:outline-none focus:border-blue-500">
+                    <p class="text-[11px] text-slate-500">Define exatamente quantos grupos serão criados e o tamanho de cada um.</p>
+                </div>
+            </div>
+
+            <!-- Aviso / Feedback Inline -->
+            <div id="feedbackBox" class="hidden text-xs font-semibold py-2 px-3 rounded-lg bg-amber-950/80 text-amber-300 border border-amber-800"></div>
+
+            <!-- Botão Principal Sortear Etapa -->
+            <button type="button" id="btnDrawStage" class="w-full py-3.5 px-5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-black text-base tracking-wide rounded-xl border-b-4 border-emerald-800 active:border-b-0 transition-all uppercase cursor-pointer">
+                SORTEAR ESTA ETAPA
+            </button>
+
+        </section>
+
+        <!-- Coluna Direita: Resultados Editáveis da Etapa (7 colunas) -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            
+            <!-- Barra de Ações dos Resultados -->
+            <div class="bg-slate-900 p-3.5 sm:px-5 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-white" id="resultsHeaderTitle">Grupos Sorteados</h2>
+                    <p class="text-xs text-slate-400" id="resultsSubTitle">Clique em qualquer nome, grupo ou assunto para editar manualmente.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btnAddEmptyGroup" class="py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold rounded-lg transition-colors cursor-pointer">
+                        + Grupo Manual
+                    </button>
+                    <button type="button" id="btnReshuffleTopics" class="py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 text-xs font-bold rounded-lg transition-colors cursor-pointer" title="Sortear apenas novos assuntos mantendo os integrantes">
+                        Resortear Assuntos
+                    </button>
+                    <button type="button" id="btnCopyResult" class="py-1.5 px-3 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/40 text-xs font-bold rounded-lg transition-colors cursor-pointer">
+                        Copiar Texto
+                    </button>
+                </div>
+            </div>
+
+            <!-- Alerta de Alunos Não Alocados (se houver no modo vagas personalizadas) -->
+            <div id="unassignedContainer" class="hidden bg-slate-900 p-3.5 rounded-xl border border-amber-800/70">
+                <div class="text-xs font-bold text-amber-400 mb-1.5">Alunos fora da capacidade definida (<span id="unassignedCount">0</span>):</div>
+                <div id="unassignedList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Grade de Cartões dos Grupos -->
+            <div id="groupsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Cartões de grupos gerados via JS -->
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Modal Simples para Importar Pool de Outra Etapa -->
+    <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4">
+        <div class="bg-slate-900 w-full max-w-md rounded-xl border border-slate-700 p-5 flex flex-col gap-4">
+            <h3 class="text-base font-bold text-white">Importar Alunos e Assuntos de Outra Etapa</h3>
+            <p class="text-xs text-slate-400">Copia a lista de alunos e temas sem alterar os grupos já sorteados na etapa de origem.</p>
+            
+            <select id="importSourceSelect" class="w-full px-3 py-2 bg-slate-950 text-white text-sm border border-slate-700 rounded-lg focus:outline-none focus:border-blue-500"></select>
+
+            <div class="flex justify-end gap-2 mt-2">
+                <button type="button" id="btnCancelImport" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg cursor-pointer">
+                    Cancelar
+                </button>
+                <button type="button" id="btnConfirmImport" class="py-2 px-4 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg cursor-pointer">
+                    Importar Dados
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Sorteador Modular de Grupos por Etapas Independentes
+         * Arquitetura leve em Vanilla JS + Tailwind Dark Theme padronizado.
+         * Persiste automaticamente no localStorage do navegador.
+         */
+        (function() {
+            const STORAGE_KEY = 'sorteador_grupos_etapas_v1';
+
+            // --- Dados Iniciais de Exemplo ---
+            function createDefaultState() {
+                return {
+                    activeStageId: 'stage-1',
+                    stages: [
+                        {
+                            id: 'stage-1',
+                            name: 'Etapa 1 - Projeto',
+                            studentsText: 'Ana Clara\nBruno Silva\nCarla Mendes\nDiego Rocha\nEduarda Lima\nFelipe Alves\nGabriela Costa\nHenrique Dias\nIsabela Martins\nJoão Pedro\nLarissa Souza\nLucas Ferreira',
+                            topicsText: 'Inteligência Artificial na Educação\nEnergias Renováveis\nSegurança Cibernética\nComputação em Nuvem',
+                            allowRepeatTopics: false,
+                            sizeMode: 'fixed', // 'fixed' ou 'custom'
+                            groupSize: 3,
+                            remainderRule: 'distribute',
+                            customSizes: '4, 4, 4',
+                            groups: [],
+                            unassigned: []
+                        },
+                        {
+                            id: 'stage-2',
+                            name: 'Etapa 2 - Debate (Independente)',
+                            studentsText: 'Ana Clara\nBruno Silva\nCarla Mendes\nDiego Rocha\nEduarda Lima\nFelipe Alves\nGabriela Costa\nHenrique Dias',
+                            topicsText: 'Ética em Algoritmos\nPrivacidade de Dados',
+                            allowRepeatTopics: true,
+                            sizeMode: 'custom',
+                            groupSize: 4,
+                            remainderRule: 'distribute',
+                            customSizes: '4, 4',
+                            groups: [],
+                            unassigned: []
+                        }
+                    ]
+                };
+            }
+
+            let state = loadState();
+
+            // --- Referências do DOM ---
+            const stagesTabBar = document.getElementById('stagesTabBar');
+            const btnAddStage = document.getElementById('btnAddStage');
+            const btnResetAll = document.getElementById('btnResetAll');
+
+            const stageTitleInput = document.getElementById('stageTitleInput');
+            const btnDeleteStage = document.getElementById('btnDeleteStage');
+
+            const studentsPoolInput = document.getElementById('studentsPoolInput');
+            const studentsCount = document.getElementById('studentsCount');
+            const btnCopyFromStage = document.getElementById('btnCopyFromStage');
+
+            const topicsPoolInput = document.getElementById('topicsPoolInput');
+            const topicsCount = document.getElementById('topicsCount');
+            const allowRepeatTopics = document.getElementById('allowRepeatTopics');
+
+            const modeFixedBtn = document.getElementById('modeFixedBtn');
+            const modeCustomBtn = document.getElementById('modeCustomBtn');
+            const panelModeFixed = document.getElementById('panelModeFixed');
+            const panelModeCustom = document.getElementById('panelModeCustom');
+
+            const groupSizeInput = document.getElementById('groupSizeInput');
+            const remainderRuleInput = document.getElementById('remainderRuleInput');
+            const customSizesInput = document.getElementById('customSizesInput');
+
+            const feedbackBox = document.getElementById('feedbackBox');
+            const btnDrawStage = document.getElementById('btnDrawStage');
+
+            const resultsHeaderTitle = document.getElementById('resultsHeaderTitle');
+            const btnAddEmptyGroup = document.getElementById('btnAddEmptyGroup');
+            const btnReshuffleTopics = document.getElementById('btnReshuffleTopics');
+            const btnCopyResult = document.getElementById('btnCopyResult');
+
+            const unassignedContainer = document.getElementById('unassignedContainer');
+            const unassignedCount = document.getElementById('unassignedCount');
+            const unassignedList = document.getElementById('unassignedList');
+            const groupsGrid = document.getElementById('groupsGrid');
+
+            const importModal = document.getElementById('importModal');
+            const importSourceSelect = document.getElementById('importSourceSelect');
+            const btnCancelImport = document.getElementById('btnCancelImport');
+            const btnConfirmImport = document.getElementById('btnConfirmImport');
+
+            // --- Persistência ---
+            function loadState() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        if (parsed && Array.isArray(parsed.stages) && parsed.stages.length > 0) {
+                            return parsed;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Falha ao ler localStorage, usando estado padrão.');
+                }
+                return createDefaultState();
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    console.warn('Falha ao salvar no localStorage.');
+                }
+            }
+
+            function getActiveStage() {
+                return state.stages.find(s => s.id === state.activeStageId) || state.stages[0];
+            }
+
+            // --- Utilitários de Parsing e Embaralhamento ---
+            function parsePool(rawText) {
+                if (!rawText) return [];
+                return rawText
+                    .split(/[\n,]+/)
+                    .map(item => item.trim())
+                    .filter(item => item.length > 0);
+            }
+
+            // Embaralhamento Fisher-Yates imparcial
+            function shuffleArray(array) {
+                const arr = [...array];
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            function showFeedback(msg, isError = false) {
+                if (!msg) {
+                    feedbackBox.classList.add('hidden');
+                    return;
+                }
+                feedbackBox.textContent = msg;
+                feedbackBox.className = isError
+                    ? 'text-xs font-semibold py-2 px-3 rounded-lg bg-red-950/90 text-red-300 border border-red-800'
+                    : 'text-xs font-semibold py-2 px-3 rounded-lg bg-amber-950/80 text-amber-300 border border-amber-800';
+                feedbackBox.classList.remove('hidden');
+            }
+
+            // --- Renderização Geral ---
+            function renderAll() {
+                renderTabs();
+                renderStageEditor();
+                renderGroups();
+                saveState();
+            }
+
+            function renderTabs() {
+                stagesTabBar.innerHTML = state.stages.map(stage => {
+                    const isActive = stage.id === state.activeStageId;
+                    const activeClasses = isActive
+                        ? 'bg-blue-600 text-white border-blue-500'
+                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800 hover:text-slate-200';
+                    const groupBadge = stage.groups.length > 0
+                        ? `<span class="ml-1.5 px-1.5 py-0.2 text-[10px] rounded bg-black/30">${stage.groups.length}g</span>`
+                        : '';
+                    return `
+                        <button type="button" data-stage-id="${stage.id}" class="stage-tab shrink-0 py-1.5 px-3.5 text-xs sm:text-sm font-bold rounded-lg border transition-colors cursor-pointer ${activeClasses}">
+                            ${escapeHtml(stage.name)}${groupBadge}
+                        </button>
+                    `;
+                }).join('');
+
+                // Eventos das abas
+                stagesTabBar.querySelectorAll('.stage-tab').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.activeStageId = btn.dataset.stageId;
+                        showFeedback('');
+                        renderAll();
+                    });
+                });
+
+                // Botão de importar só aparece se houver mais de 1 etapa
+                if (state.stages.length > 1) {
+                    btnCopyFromStage.classList.remove('hidden');
+                } else {
+                    btnCopyFromStage.classList.add('hidden');
+                }
+
+                // Desabilita exclusão se houver apenas 1 etapa
+                btnDeleteStage.disabled = state.stages.length <= 1;
+                btnDeleteStage.classList.toggle('opacity-40', state.stages.length <= 1);
+            }
+
+            function renderStageEditor() {
+                const stage = getActiveStage();
+                stageTitleInput.value = stage.name;
+                studentsPoolInput.value = stage.studentsText;
+                topicsPoolInput.value = stage.topicsText;
+                allowRepeatTopics.checked = Boolean(stage.allowRepeatTopics);
+
+                studentsCount.textContent = parsePool(stage.studentsText).length;
+                topicsCount.textContent = parsePool(stage.topicsText).length;
+
+                groupSizeInput.value = stage.groupSize || 4;
+                remainderRuleInput.value = stage.remainderRule || 'distribute';
+                customSizesInput.value = stage.customSizes || '4, 4';
+
+                // Alternância visual do modo de tamanho
+                if (stage.sizeMode === 'custom') {
+                    modeCustomBtn.className = 'py-1.5 px-2.5 text-xs font-bold rounded-md bg-blue-600 text-white transition-colors cursor-pointer';
+                    modeFixedBtn.className = 'py-1.5 px-2.5 text-xs font-bold rounded-md text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors cursor-pointer';
+                    panelModeCustom.classList.remove('hidden');
+                    panelModeCustom.classList.add('flex');
+                    panelModeFixed.classList.add('hidden');
+                    panelModeFixed.classList.remove('flex');
+                } else {
+                    modeFixedBtn.className = 'py-1.5 px-2.5 text-xs font-bold rounded-md bg-blue-600 text-white transition-colors cursor-pointer';
+                    modeCustomBtn.className = 'py-1.5 px-2.5 text-xs font-bold rounded-md text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors cursor-pointer';
+                    panelModeFixed.classList.remove('hidden');
+                    panelModeFixed.classList.add('flex');
+                    panelModeCustom.classList.add('hidden');
+                    panelModeCustom.classList.remove('flex');
+                }
+
+                resultsHeaderTitle.textContent = `Grupos — ${stage.name}`;
+            }
+
+            function renderGroups() {
+                const stage = getActiveStage();
+
+                // Renderiza alunos não alocados (se houver)
+                if (stage.unassigned && stage.unassigned.length > 0) {
+                    unassignedContainer.classList.remove('hidden');
+                    unassignedCount.textContent = stage.unassigned.length;
+                    unassignedList.innerHTML = stage.unassigned.map((student, idx) => `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-950 text-amber-300 border border-amber-800/60 rounded-md text-xs font-semibold">
+                            ${escapeHtml(student)}
+                            <button type="button" data-unassigned-idx="${idx}" class="btn-assign-unassigned text-slate-400 hover:text-white ml-1 cursor-pointer" title="Mover para o último grupo">+</button>
+                        </span>
+                    `).join('');
+
+                    unassignedList.querySelectorAll('.btn-assign-unassigned').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const idx = parseInt(btn.dataset.unassignedIdx, 10);
+                            if (stage.groups.length === 0) {
+                                stage.groups.push({ name: 'Grupo 1', topic: '', members: [] });
+                            }
+                            const student = stage.unassigned.splice(idx, 1)[0];
+                            stage.groups[stage.groups.length - 1].members.push(student);
+                            renderAll();
+                        });
+                    });
+                } else {
+                    unassignedContainer.classList.add('hidden');
+                }
+
+                // Estado vazio
+                if (!stage.groups || stage.groups.length === 0) {
+                    groupsGrid.innerHTML = `
+                        <div class="md:col-span-2 bg-slate-900/50 border-2 border-dashed border-slate-800 rounded-xl p-10 text-center flex flex-col items-center justify-center gap-2">
+                            <p class="text-sm font-bold text-slate-400">Nenhum grupo sorteado nesta etapa ainda.</p>
+                            <p class="text-xs text-slate-500 max-w-md">Configure o pool de alunos, os assuntos e a quantidade de integrantes ao lado e clique em <strong>Sortear Esta Etapa</strong>.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // Renderiza os cartões de grupos editáveis
+                groupsGrid.innerHTML = stage.groups.map((group, gIdx) => {
+                    const topicDisplay = group.topic ? escapeHtml(group.topic) : 'Sem assunto definido (clique para editar)';
+                    const topicTextClass = group.topic ? 'text-emerald-300' : 'text-slate-500 italic';
+
+                    const membersHtml = group.members.map((member, mIdx) => `
+                        <li class="flex items-center justify-between gap-2 py-1.5 px-2.5 bg-slate-950 rounded-lg border border-slate-800/90 group/item">
+                            <span contenteditable="true" data-g="${gIdx}" data-m="${mIdx}" class="editable-member text-sm text-slate-200 font-medium flex-1 break-words">${escapeHtml(member)}</span>
+                            <button type="button" data-g="${gIdx}" data-m="${mIdx}" class="btn-remove-member text-slate-600 hover:text-red-400 text-xs font-bold px-1 cursor-pointer" title="Remover aluno do grupo">✕</button>
+                        </li>
+                    `).join('');
+
+                    return `
+                        <article class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-3">
+                            <!-- Topo do Cartão: Nome Editável + Contador + Excluir Grupo -->
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 flex-1 min-w-0">
+                                    <h3 contenteditable="true" data-g="${gIdx}" class="editable-group-name text-base font-black text-white truncate">${escapeHtml(group.name)}</h3>
+                                    <span class="shrink-0 px-2 py-0.5 bg-slate-800 text-slate-300 text-[11px] font-bold rounded-full border border-slate-700">
+                                        ${group.members.length} ${group.members.length === 1 ? 'aluno' : 'alunos'}
+                                    </span>
+                                </div>
+                                <button type="button" data-g="${gIdx}" class="btn-delete-group text-slate-500 hover:text-red-400 text-xs font-bold p-1 cursor-pointer" title="Excluir grupo">
+                                    Excluir
+                                </button>
+                            </div>
+
+                            <!-- Bloco de Assunto / Tema Editável -->
+                            <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2.5">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Assunto / Tema</div>
+                                <div contenteditable="true" data-g="${gIdx}" class="editable-topic text-xs sm:text-sm font-bold ${topicTextClass}">${topicDisplay}</div>
+                            </div>
+
+                            <!-- Lista de Integrantes Editáveis -->
+                            <ul class="flex flex-col gap-1.5 flex-1">
+                                ${membersHtml}
+                            </ul>
+
+                            <!-- Botão para Adicionar Integrante Manualmente -->
+                            <button type="button" data-g="${gIdx}" class="btn-add-member w-full py-1.5 px-2 bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-dashed border-slate-800 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+                                + Adicionar aluno neste grupo
+                            </button>
+                        </article>
+                    `;
+                }).join('');
+
+                attachCardEvents();
+            }
+
+            function attachCardEvents() {
+                const stage = getActiveStage();
+
+                // Edição do nome do grupo
+                groupsGrid.querySelectorAll('.editable-group-name').forEach(el => {
+                    el.addEventListener('blur', () => {
+                        const g = parseInt(el.dataset.g, 10);
+                        const val = el.textContent.trim();
+                        stage.groups[g].name = val || `Grupo ${g + 1}`;
+                        saveState();
+                    });
+                    el.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+                    });
+                });
+
+                // Edição do assunto/tema
+                groupsGrid.querySelectorAll('.editable-topic').forEach(el => {
+                    el.addEventListener('focus', () => {
+                        const g = parseInt(el.dataset.g, 10);
+                        if (!stage.groups[g].topic) {
+                            el.textContent = '';
+                            el.classList.remove('text-slate-500', 'italic');
+                            el.classList.add('text-emerald-300');
+                        }
+                    });
+                    el.addEventListener('blur', () => {
+                        const g = parseInt(el.dataset.g, 10);
+                        stage.groups[g].topic = el.textContent.trim();
+                        renderGroups();
+                        saveState();
+                    });
+                    el.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+                    });
+                });
+
+                // Edição do nome do aluno
+                groupsGrid.querySelectorAll('.editable-member').forEach(el => {
+                    el.addEventListener('blur', () => {
+                        const g = parseInt(el.dataset.g, 10);
+                        const m = parseInt(el.dataset.m, 10);
+                        const val = el.textContent.trim();
+                        if (val) {
+                            stage.groups[g].members[m] = val;
+                        } else {
+                            stage.groups[g].members.splice(m, 1);
+                        }
+                        renderGroups();
+                        saveState();
+                    });
+                    el.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+                    });
+                });
+
+                // Remover aluno
+                groupsGrid.querySelectorAll('.btn-remove-member').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const g = parseInt(btn.dataset.g, 10);
+                        const m = parseInt(btn.dataset.m, 10);
+                        stage.groups[g].members.splice(m, 1);
+                        renderGroups();
+                        saveState();
+                    });
+                });
+
+                // Adicionar aluno manual
+                groupsGrid.querySelectorAll('.btn-add-member').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const g = parseInt(btn.dataset.g, 10);
+                        stage.groups[g].members.push('Novo Aluno');
+                        renderGroups();
+                        saveState();
+                    });
+                });
+
+                // Excluir grupo
+                groupsGrid.querySelectorAll('.btn-delete-group').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const g = parseInt(btn.dataset.g, 10);
+                        stage.groups.splice(g, 1);
+                        renderAll();
+                    });
+                });
+            }
+
+            // --- Lógica Principal de Sorteio ---
+            function drawCurrentStage() {
+                const stage = getActiveStage();
+                const students = parsePool(stage.studentsText);
+                const topics = parsePool(stage.topicsText);
+
+                if (students.length === 0) {
+                    showFeedback('Adicione pelo menos 1 aluno no pool antes de sortear.', true);
+                    return;
+                }
+
+                const shuffledStudents = shuffleArray(students);
+                let newGroups = [];
+                let unassigned = [];
+
+                if (stage.sizeMode === 'custom') {
+                    // Parse das quantidades por grupo (Ex: "3, 4, 5")
+                    const sizes = (stage.customSizes || '')
+                        .split(/[,;\s]+/)
+                        .map(n => parseInt(n, 10))
+                        .filter(n => !isNaN(n) && n > 0);
+
+                    if (sizes.length === 0) {
+                        showFeedback('Informe quantidades válidas separadas por vírgula (ex: 3, 4, 4).', true);
+                        return;
+                    }
+
+                    let cursor = 0;
+                    sizes.forEach((size, index) => {
+                        const slice = shuffledStudents.slice(cursor, cursor + size);
+                        cursor += size;
+                        newGroups.push({
+                            name: `Grupo ${index + 1}`,
+                            topic: '',
+                            members: slice
+                        });
+                    });
+
+                    if (cursor < shuffledStudents.length) {
+                        unassigned = shuffledStudents.slice(cursor);
+                        showFeedback(`Atenção: ${unassigned.length} aluno(s) excederam o total de vagas configuradas.`);
+                    } else {
+                        showFeedback('');
+                    }
+                } else {
+                    // Modo padrão: X alunos por grupo
+                    const size = Math.max(1, parseInt(stage.groupSize, 10) || 1);
+                    const totalGroups = Math.floor(shuffledStudents.length / size);
+                    const remainder = shuffledStudents.length % size;
+
+                    if (totalGroups === 0) {
+                        newGroups.push({
+                            name: 'Grupo 1',
+                            topic: '',
+                            members: shuffledStudents
+                        });
+                    } else {
+                        for (let i = 0; i < totalGroups; i++) {
+                            newGroups.push({
+                                name: `Grupo ${i + 1}`,
+                                topic: '',
+                                members: shuffledStudents.slice(i * size, (i + 1) * size)
+                            });
+                        }
+
+                        if (remainder > 0) {
+                            const leftovers = shuffledStudents.slice(totalGroups * size);
+                            if (stage.remainderRule === 'distribute') {
+                                leftovers.forEach((student, idx) => {
+                                    newGroups[idx % newGroups.length].members.push(student);
+                                });
+                            } else {
+                                newGroups.push({
+                                    name: `Grupo ${newGroups.length + 1}`,
+                                    topic: '',
+                                    members: leftovers
+                                });
+                            }
+                        }
+                    }
+                    showFeedback('');
+                }
+
+                // Atribuição de Assuntos / Temas
+                assignTopicsToGroups(newGroups, topics, stage.allowRepeatTopics);
+
+                stage.groups = newGroups;
+                stage.unassigned = unassigned;
+                renderAll();
+            }
+
+            function assignTopicsToGroups(groups, topics, allowRepeat) {
+                if (!topics || topics.length === 0) {
+                    groups.forEach(g => g.topic = '');
+                    return;
+                }
+
+                if (allowRepeat) {
+                    groups.forEach(g => {
+                        const randIdx = Math.floor(Math.random() * topics.length);
+                        g.topic = topics[randIdx];
+                    });
+                } else {
+                    const shuffledTopics = shuffleArray(topics);
+                    groups.forEach((g, idx) => {
+                        g.topic = shuffledTopics[idx] || '';
+                    });
+                }
+            }
+
+            // --- Eventos de Interação ---
+            function setupEvents() {
+                // Adicionar nova etapa independente
+                btnAddStage.addEventListener('click', () => {
+                    const nextNum = state.stages.length + 1;
+                    const newId = 'stage-' + Date.now();
+                    const currentStage = getActiveStage();
+
+                    state.stages.push({
+                        id: newId,
+                        name: `Etapa ${nextNum}`,
+                        studentsText: currentStage ? currentStage.studentsText : '',
+                        topicsText: '',
+                        allowRepeatTopics: false,
+                        sizeMode: 'fixed',
+                        groupSize: 4,
+                        remainderRule: 'distribute',
+                        customSizes: '4, 4',
+                        groups: [],
+                        unassigned: []
+                    });
+                    state.activeStageId = newId;
+                    showFeedback('');
+                    renderAll();
+                });
+
+                // Excluir etapa atual
+                btnDeleteStage.addEventListener('click', () => {
+                    if (state.stages.length <= 1) return;
+                    const idx = state.stages.findIndex(s => s.id === state.activeStageId);
+                    state.stages.splice(idx, 1);
+                    state.activeStageId = state.stages[Math.max(0, idx - 1)].id;
+                    renderAll();
+                });
+
+                // Resetar tudo
+                btnResetAll.addEventListener('click', () => {
+                    localStorage.removeItem(STORAGE_KEY);
+                    state = createDefaultState();
+                    showFeedback('Configurações restauradas para o padrão.');
+                    renderAll();
+                });
+
+                // Inputs da etapa
+                stageTitleInput.addEventListener('input', (e) => {
+                    const stage = getActiveStage();
+                    stage.name = e.target.value || 'Etapa sem nome';
+                    renderTabs();
+                    resultsHeaderTitle.textContent = `Grupos — ${stage.name}`;
+                    saveState();
+                });
+
+                studentsPoolInput.addEventListener('input', (e) => {
+                    const stage = getActiveStage();
+                    stage.studentsText = e.target.value;
+                    studentsCount.textContent = parsePool(stage.studentsText).length;
+                    saveState();
+                });
+
+                topicsPoolInput.addEventListener('input', (e) => {
+                    const stage = getActiveStage();
+                    stage.topicsText = e.target.value;
+                    topicsCount.textContent = parsePool(stage.topicsText).length;
+                    saveState();
+                });
+
+                allowRepeatTopics.addEventListener('change', (e) => {
+                    getActiveStage().allowRepeatTopics = e.target.checked;
+                    saveState();
+                });
+
+                // Modos de tamanho de grupo
+                modeFixedBtn.addEventListener('click', () => {
+                    getActiveStage().sizeMode = 'fixed';
+                    renderStageEditor();
+                    saveState();
+                });
+
+                modeCustomBtn.addEventListener('click', () => {
+                    getActiveStage().sizeMode = 'custom';
+                    renderStageEditor();
+                    saveState();
+                });
+
+                groupSizeInput.addEventListener('input', (e) => {
+                    getActiveStage().groupSize = parseInt(e.target.value, 10) || 1;
+                    saveState();
+                });
+
+                remainderRuleInput.addEventListener('change', (e) => {
+                    getActiveStage().remainderRule = e.target.value;
+                    saveState();
+                });
+
+                customSizesInput.addEventListener('input', (e) => {
+                    getActiveStage().customSizes = e.target.value;
+                    saveState();
+                });
+
+                // Botão Sortear
+                btnDrawStage.addEventListener('click', drawCurrentStage);
+
+                // Adicionar grupo manual
+                btnAddEmptyGroup.addEventListener('click', () => {
+                    const stage = getActiveStage();
+                    stage.groups.push({
+                        name: `Grupo ${stage.groups.length + 1}`,
+                        topic: '',
+                        members: ['Novo Aluno']
+                    });
+                    renderAll();
+                });
+
+                // Resortear apenas os assuntos mantendo os grupos atuais
+                btnReshuffleTopics.addEventListener('click', () => {
+                    const stage = getActiveStage();
+                    if (stage.groups.length === 0) {
+                        showFeedback('Sorteie os grupos primeiro antes de resortear assuntos.', true);
+                        return;
+                    }
+                    const topics = parsePool(stage.topicsText);
+                    if (topics.length === 0) {
+                        showFeedback('O pool de assuntos está vazio.', true);
+                        return;
+                    }
+                    assignTopicsToGroups(stage.groups, topics, stage.allowRepeatTopics);
+                    showFeedback('');
+                    renderAll();
+                });
+
+                // Copiar resultado formatado para área de transferência
+                btnCopyResult.addEventListener('click', () => {
+                    const stage = getActiveStage();
+                    if (stage.groups.length === 0) {
+                        showFeedback('Não há grupos sorteados para copiar.', true);
+                        return;
+                    }
+
+                    const lines = [`=== ${stage.name.toUpperCase()} ===`, ''];
+                    stage.groups.forEach(g => {
+                        lines.push(`${g.name}${g.topic ? ` — Tema: ${g.topic}` : ''}`);
+                        g.members.forEach(m => lines.push(`  • ${m}`));
+                        lines.push('');
+                    });
+
+                    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+                        const originalText = btnCopyResult.textContent;
+                        btnCopyResult.textContent = 'Copiado!';
+                        setTimeout(() => btnCopyResult.textContent = originalText, 1800);
+                    });
+                });
+
+                // Modal de importação entre etapas
+                btnCopyFromStage.addEventListener('click', () => {
+                    const currentId = state.activeStageId;
+                    const others = state.stages.filter(s => s.id !== currentId);
+                    importSourceSelect.innerHTML = others.map(s =>
+                        `<option value="${s.id}">${escapeHtml(s.name)}</option>`
+                    ).join('');
+                    importModal.classList.remove('hidden');
+                });
+
+                btnCancelImport.addEventListener('click', () => {
+                    importModal.classList.add('hidden');
+                });
+
+                btnConfirmImport.addEventListener('click', () => {
+                    const sourceId = importSourceSelect.value;
+                    const source = state.stages.find(s => s.id === sourceId);
+                    const target = getActiveStage();
+                    if (source && target) {
+                        target.studentsText = source.studentsText;
+                        target.topicsText = source.topicsText;
+                    }
+                    importModal.classList.add('hidden');
+                    renderAll();
+                });
+            }
+
+            // Inicialização
+            setupEvents();
+            renderAll();
+        })();
+    </script>
+</body>
+</html>
