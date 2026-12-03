@@ -1,0 +1,37 @@
+name: Gerar Executavel Sorteador Grupos (.exe)
+
+on:
+  push:
+    paths:
+      - 'sorteador_grupos.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar PyInstaller
+        run: pip install pyinstaller
+
+      - name: Compilar Sorteador_Grupos_RSR.exe
+        run: pyinstaller --onefile --windowed --name "Sorteador_Grupos_RSR" sorteador_grupos.py
+
+      - name: Publicar .exe nos Releases do GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: Sorteador de Grupos v1.0 (Windows .exe)
+          body: Executável oficial gerado automaticamente.
+          files: dist/Sorteador_Grupos_RSR.exe
