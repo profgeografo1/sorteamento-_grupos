@@ -1,4 +1,4 @@
-# 👥 Sorteador Modular de Grupos e Assuntos (R.S.R)
+# 👥 Sorteador Modular de Grupos e Assuntos (SMoga)
 
 Aplicação que busca automatizar o sorteamento de grupos e de assuntos. Ao utilizar Chromebooks *low specs* sabemos das limitações existentes e, visando tais problemas, vos entrego uma solução simples em duas versões.
 
